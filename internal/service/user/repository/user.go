@@ -46,7 +46,7 @@ func (r *userRepository) SaveUser(ctx context.Context, req *entity.User) error {
 			return err
 		}
 		if req.UserAttribute.ID != 0 {
-			if err := tx.Updates(req.UserAttribute).Error; err != nil {
+			if err := tx.Select("is_active_member").Updates(req.UserAttribute).Error; err != nil {
 				tx.Rollback()
 				return err
 			}

@@ -37,12 +37,19 @@ func (r *savingRepository) UpdateSavingType(ctx context.Context, req dto.UpdateS
 
 	tokenInfo := ctx.Value(middleware.TokenInfoContextKey).(token.Claims)
 
-	if err := tx.Updates(&entity.SavingType{
-		ID: req.ID, Name: req.Name,
+	updateData := entity.SavingType{
+		ID:   req.ID,
+		Name: req.Name,
 		TimeDefault: entity.TimeDefault{
 			UpdatedBy: &tokenInfo.UserID,
 		},
-	}).Error; err != nil {
+	}
+
+	if req.Status != nil {
+		updateData.Status = *req.Status
+	}
+
+	if err := tx.Updates(&updateData).Error; err != nil {
 		tx.Rollback()
 		return err
 	}
@@ -50,10 +57,16 @@ func (r *savingRepository) UpdateSavingType(ctx context.Context, req dto.UpdateS
 	return tx.Commit().Error
 }
 
-func (r *savingRepository) ListSavingType(ctx context.Context) ([]entity.SavingType, error) {
+func (r *savingRepository) ListSavingType(ctx context.Context, req dto.GetSavingTypeListRequest) ([]entity.SavingType, error) {
 	var result []entity.SavingType
 
-	if err := r.db.Model(entity.SavingType{}).Where("deleted_at is null").Find(&result).Error; err != nil {
+	q := r.db.Model(entity.SavingType{}).Where("deleted_at is null")
+
+	if req.Status != nil {
+		q = q.Where("status = ?", *req.Status)
+	}
+
+	if err := q.Find(&result).Error; err != nil {
 		return result, err
 	}
 	return result, nil

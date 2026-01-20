@@ -14,7 +14,7 @@ const (
 type UserStatus int
 
 const (
-	USER_STATUS_NEW UserStatus = iota
+	USER_STATUS_NEW UserStatus = iota + 1
 	USER_STATUS_VERIVIED
 )
 
@@ -30,7 +30,7 @@ type User struct {
 	AttributeID int        `json:"-"`
 
 	TimeDefault   `gorm:"embedded"`
-	UserAttribute *UserAttribute `json:"attribute" gorm:"foreignKey:AttributeID;constraint:OnUpdate:CASCADE"`
+	UserAttribute *UserAttribute `json:"attribute" gorm:"foreignKey:AttributeID;references:ID;constraint:OnUpdate:CASCADE"`
 }
 
 type UserAttribute struct {

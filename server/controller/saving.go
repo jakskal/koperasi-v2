@@ -86,7 +86,9 @@ func (s SavingController) Get(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, response)
+	savingResp := dto.GetSavingResponse{}
+	savingResp.FromEntity(response)
+	c.JSON(http.StatusOK, savingResp)
 }
 
 func (s SavingController) Update(c *gin.Context) {
@@ -192,9 +194,15 @@ func (s SavingController) UpdateSavingType(c *gin.Context) {
 }
 
 func (s SavingController) ListSavingType(c *gin.Context) {
+	var request dto.GetSavingTypeListRequest
+	if err := c.ShouldBindQuery(&request); err != nil {
+		dto.ErrorResponse(c, http.StatusUnprocessableEntity, "failed bind query", err.Error())
+		return
+	}
+
 	ctx := c.Request.Context()
 
-	res, err := s.savingService.ListSavingType(ctx)
+	res, err := s.savingService.ListSavingType(ctx, request)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"message": "failed to update saving type",
@@ -204,4 +212,12 @@ func (s SavingController) ListSavingType(c *gin.Context) {
 	}
 
 	dto.SuccessResponse(c, http.StatusOK, res, nil)
+}
+
+func (s SavingController) ListSavingTransactionType(c *gin.Context) {
+	types := map[string]interface{}{
+		"DEPOSIT":    1,
+		"WITHDRAWAL": 2,
+	}
+	dto.SuccessResponse(c, http.StatusOK, types, nil)
 }

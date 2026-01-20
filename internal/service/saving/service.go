@@ -19,7 +19,7 @@ type SavingService interface {
 	Delete(ctx context.Context, ID int) error
 	CreateSavingType(ctx context.Context, req dto.CreateSavingTypeRequest) error
 	UpdateSavingType(context.Context, dto.UpdateSavingTypeRequest) error
-	ListSavingType(context.Context) ([]entity.SavingType, error)
+	ListSavingType(context.Context, dto.GetSavingTypeListRequest) ([]entity.SavingType, error)
 }
 
 type savingService struct {
@@ -78,8 +78,14 @@ func (s *savingService) Delete(ctx context.Context, ID int) error {
 func (s *savingService) CreateSavingType(ctx context.Context, req dto.CreateSavingTypeRequest) error {
 	tokenInfo := ctx.Value(middleware.TokenInfoContextKey).(token.Claims)
 
+	status := entity.TYPE_STATUS_ACTIVE
+	if req.Status != nil {
+		status = *req.Status
+	}
+
 	err := s.savingRepo.CreateSavingTypes(ctx, entity.SavingType{
-		Name: req.Name,
+		Name:   req.Name,
+		Status: status,
 		TimeDefault: entity.TimeDefault{
 			CreatedBy: &tokenInfo.UserID,
 		},
@@ -100,8 +106,8 @@ func (s *savingService) UpdateSavingType(ctx context.Context, req dto.UpdateSavi
 	return nil
 }
 
-func (s *savingService) ListSavingType(ctx context.Context) ([]entity.SavingType, error) {
-	res, err := s.savingRepo.ListSavingType(ctx)
+func (s *savingService) ListSavingType(ctx context.Context, req dto.GetSavingTypeListRequest) ([]entity.SavingType, error) {
+	res, err := s.savingRepo.ListSavingType(ctx, req)
 	if err != nil {
 		return nil, dto.ErrorWrap("failed get saving type", err)
 	}

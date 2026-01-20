@@ -1,6 +1,8 @@
 package dto
 
 import (
+	"time"
+
 	"github.com/jakskal/koperasi-v2/internal/entity"
 	"github.com/shopspring/decimal"
 )
@@ -9,6 +11,7 @@ type CreateLoanRequest struct {
 	UserID               int             `json:"user_id" binding:"required"`
 	Name                 string          `json:"name" binding:"required"`
 	Amount               decimal.Decimal `json:"amount" binding:"required"`
+	TransactionDate      time.Time       `json:"transaction_date" time_format:"2006-01-02" binding:"required"`
 	LoanTypeID           int             `json:"loan_type_id" binding:"required"`
 	RatioPercentage      decimal.Decimal
 	TotalRatioAmount     decimal.Decimal
@@ -33,6 +36,7 @@ func (s *CreateLoanRequest) ToLoanEntity() entity.Loan {
 		TotalRatioAmount:     s.TotalRatioAmount,
 		InstallmentQtyTarget: s.InstallmentQtyTarget,
 		Notes:                s.Notes,
+		TransactionDate:      s.TransactionDate,
 	}
 }
 
@@ -48,12 +52,13 @@ type UpdateLoanRequest struct {
 }
 
 type GetLoanListRequest struct {
-	TypeID   *int   `form:"type_id"`
-	UserID   *int   `form:"user_id"`
-	Page     int    `form:"page"`
-	PageSize int    `form:"page_size"`
-	OrderBy  string `form:"order_by"`
-	Order    string `form:"order"`
+	TypeID       *int                `form:"type_id"`
+	TypeStatus   *entity.TypeStatus  `form:"type_status" binding:"omitempty,oneof=ACTIVE INACTIVE"`
+	UserID       *int                `form:"user_id"`
+	Page         int                 `form:"page"`
+	PageSize     int                 `form:"page_size"`
+	OrderBy      string              `form:"order_by"`
+	Order        string              `form:"order"`
 }
 
 type GetQueryLoanListResponse struct {
@@ -62,7 +67,7 @@ type GetQueryLoanListResponse struct {
 }
 
 type GetLoanListResponse struct {
-	Loans      []GetLoanResponse    `json:"embedded"`
+	Loans      []entity.Loan        `json:"embedded"`
 	Pagination BasePaginationResult `json:"pagination"`
 }
 

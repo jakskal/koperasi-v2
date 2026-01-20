@@ -41,14 +41,14 @@ func (r *loanRepository) Create(ctx context.Context, req entity.Loan) error {
 }
 func (r *loanRepository) Get(ctx context.Context, ID int) (entity.Loan, error) {
 	var result entity.Loan
-	if err := r.db.Where(&entity.Loan{ID: ID}).Where("deleted_at is NULL").First(&result).Error; err != nil {
+	if err := r.db.Preload("User").Preload("LoanType").Where(&entity.Loan{ID: ID}).Where("deleted_at is NULL").First(&result).Error; err != nil {
 		return result, err
 	}
 	return result, nil
 }
 func (r *loanRepository) GetUserLoanDetail(ctx context.Context, ID int, userID int) (entity.Loan, error) {
 	var result entity.Loan
-	if err := r.db.Where(&entity.Loan{ID: ID, UserID: userID}).Where("deleted_at is NULL").First(&result).Error; err != nil {
+	if err := r.db.Preload("User").Preload("LoanType").Where(&entity.Loan{ID: ID, UserID: userID}).Where("deleted_at is NULL").First(&result).Error; err != nil {
 		return result, err
 	}
 	return result, nil
@@ -59,18 +59,22 @@ func (r *loanRepository) List(ctx context.Context, req dto.GetLoanListRequest) (
 		loans  []entity.Loan
 		count  int64
 	)
-	q := r.db.Model(&entity.Loan{}).Preload("LoanChanges").Where("loans.deleted_at is NULL")
+	q := r.db.Model(&entity.Loan{}).Joins("User").Preload("User").Preload("LoanType").Preload("LoanChanges").Where("loans.deleted_at is NULL")
 
 	if req.TypeID != nil {
 		q = q.Where("loan_type_id = ?", req.TypeID)
+	}
+
+	if req.TypeStatus != nil {
+		q = q.Joins("LEFT JOIN loan_types ON loans.loan_type_id = loan_types.id").Where("loan_types.status = ?", *req.TypeStatus)
 	}
 
 	if req.UserID != nil {
 		q = q.Where("user_id = ?", req.UserID)
 	}
 
-	q = q.Scopes(paginator.PaginateGin(req.Page, req.PageSize))
 	q.Count(&count)
+	q = q.Scopes(paginator.PaginateGin(req.Page, req.PageSize))
 	resultQuery := q.Find(&loans)
 	if err := resultQuery.Error; err != nil {
 		return result, err

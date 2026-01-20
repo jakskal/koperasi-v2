@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS loans(
     loan_type_id INT NOT NULL,
     name varchar(64),
     amount DOUBLE PRECISION NOT NULL DEFAULT 0,
+    transaction_date DATE NOT NULL,
     ratio_percentage NUMERIC(3, 1),
     total_ratio_amount DOUBLE PRECISION,
     installment_qty_target int,

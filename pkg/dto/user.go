@@ -58,8 +58,8 @@ type CreateUserAttributeRequest struct {
 	UserID         int       `json:"-" gorm:"foreignKey:UserID;references:User.ID"`
 	MemberID       string    `json:"member_id"`
 	IsActiveMember bool      `json:"is_active_member"`
-	JoinDate       time.Time `form:"join_date" time_format:"2006-01-02"`
-	Birth          time.Time `form:"birth" time_format:"2006-01-02"`
+	JoinDate       time.Time `json:"join_date" form:"join_date" time_format:"2006-01-02"`
+	Birth          time.Time `json:"birth" form:"birth" time_format:"2006-01-02"`
 	BirthPlace     string    `json:"birth_place"`
 	Address        string    `json:"address"`
 	Profession     string    `json:"profession"`
@@ -101,8 +101,8 @@ type UpdateUserAttributeRequest struct {
 	ID             int       `json:"id"`
 	MemberID       string    `json:"member_id"`
 	IsActiveMember bool      `json:"is_active_member"`
-	JoinDate       time.Time `form:"join_date" time_format:"2006-01-02"`
-	Birth          time.Time `form:"birth" time_format:"2006-01-02"`
+	JoinDate       time.Time `json:"join_date" form:"join_date" time_format:"2006-01-02"`
+	Birth          time.Time `json:"birth" form:"birth" time_format:"2006-01-02"`
 	BirthPlace     string    `json:"birth_place"`
 	Address        string    `json:"address"`
 	Profession     string    `json:"profession"`

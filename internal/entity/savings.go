@@ -10,8 +10,9 @@ const (
 )
 
 type SavingType struct {
-	ID          int    `json:"id"`
-	Name        string `json:"name"`
+	ID          int        `json:"id"`
+	Name        string     `json:"name"`
+	Status      TypeStatus `json:"status"`
 	TimeDefault `gorm:"embedded"`
 }
 

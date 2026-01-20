@@ -28,5 +28,6 @@ func RegisterSavingRoute(router *gin.RouterGroup, dbConn *gorm.DB) {
 		routerAdmin.POST("/saving-type", ctrl.CreateSavingType)
 		routerAdmin.GET("/saving-type", ctrl.ListSavingType)
 		routerAdmin.PUT("/saving-type/:id", ctrl.UpdateSavingType)
+		routerAdmin.GET("/saving-transaction-type", ctrl.ListSavingTransactionType)
 	}
 }

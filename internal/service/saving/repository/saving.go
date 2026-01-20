@@ -69,6 +69,10 @@ func (r *savingRepository) List(ctx context.Context, req dto.GetSavingListReques
 		q = q.Where("saving_type_id = ?", req.TypeID)
 	}
 
+	if req.TypeStatus != nil {
+		q = q.Joins("LEFT JOIN saving_types ON savings.saving_type_id = saving_types.id").Where("saving_types.status = ?", *req.TypeStatus)
+	}
+
 	if req.UserID != nil {
 		q = q.Where("user_id = ?", req.UserID)
 	}
@@ -84,7 +88,11 @@ func (r *savingRepository) List(ctx context.Context, req dto.GetSavingListReques
 		return result, err
 	}
 
-	result.Savings = savings
+	for _, v := range savings {
+		tmp := dto.GetSavingResponse{}
+		tmp.FromEntity(v)
+		result.Savings = append(result.Savings, tmp)
+	}
 	result.Pagination = dto.BasePaginationResult{
 		Page:     req.Page,
 		PageSize: req.PageSize,

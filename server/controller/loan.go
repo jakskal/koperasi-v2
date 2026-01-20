@@ -192,9 +192,15 @@ func (s Loanontroller) UpdateLoanType(c *gin.Context) {
 }
 
 func (s Loanontroller) ListLoanType(c *gin.Context) {
+	var request dto.GetLoanTypeListRequest
+	if err := c.ShouldBindQuery(&request); err != nil {
+		dto.ErrorResponse(c, http.StatusUnprocessableEntity, "failed bind query", err.Error())
+		return
+	}
+
 	ctx := c.Request.Context()
 
-	res, err := s.loanService.ListLoanType(ctx)
+	res, err := s.loanService.ListLoanType(ctx, request)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{
 			"message": "failed to update loan type",
@@ -271,7 +277,9 @@ func (s Loanontroller) GetLoanInstallment(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, response)
+	installmentResp := dto.GetLoanInstallmentResponse{}
+	installmentResp.FromEntity(response)
+	c.JSON(http.StatusOK, installmentResp)
 }
 
 func (s Loanontroller) UpdateLoanInstallment(c *gin.Context) {
@@ -323,4 +331,59 @@ func (s Loanontroller) DeleteLoanInstallment(c *gin.Context) {
 	}
 
 	dto.SuccessResponse(c, http.StatusOK, nil, nil)
+}
+
+func (s Loanontroller) UpdateLoanInstallmentStatus(c *gin.Context) {
+	loanInstallmentIDParam := c.Param("id")
+	loanInstallmentID, err := strconv.Atoi(loanInstallmentIDParam)
+	if err != nil {
+		dto.ErrorResponse(c, http.StatusUnprocessableEntity, "failded convert loan installment id to int", err.Error())
+		return
+	}
+
+	var request dto.UpdateLoanInstallmentStatusRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		dto.ErrorResponse(c, http.StatusUnprocessableEntity, "failded bind payload", err.Error())
+		return
+	}
+
+	ctx := c.Request.Context()
+
+	request.ID = loanInstallmentID
+	err = s.loanService.UpdateLoanInstallmentStatus(ctx, request)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{
+			"message": "failed to update loan installment status",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	dto.SuccessResponse(c, http.StatusOK, nil, nil)
+}
+
+func (s Loanontroller) ListLoanTransactionType(c *gin.Context) {
+	types := map[string]interface{}{
+		"ADMIN":        1,
+		"INSTALLMENT": 2,
+	}
+	dto.SuccessResponse(c, http.StatusOK, types, nil)
+}
+
+func (s Loanontroller) ListLoanInstallmentStatus(c *gin.Context) {
+	statuses := []map[string]interface{}{
+		{"status": "PENDING", "display": "Pending"},
+		{"status": "PAID", "display": "Paid"},
+		{"status": "OVERDUE", "display": "Overdue"},
+		{"status": "CANCELLED", "display": "Cancelled"},
+	}
+	dto.SuccessResponse(c, http.StatusOK, statuses, nil)
+}
+
+func (s Loanontroller) ListTypeStatus(c *gin.Context) {
+	statuses := []map[string]interface{}{
+		{"status": "ACTIVE", "display": "Active"},
+		{"status": "INACTIVE", "display": "Inactive"},
+	}
+	dto.SuccessResponse(c, http.StatusOK, statuses, nil)
 }

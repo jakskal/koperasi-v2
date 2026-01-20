@@ -37,21 +37,35 @@ func (r *loanRepository) UpdateLoanType(ctx context.Context, req dto.UpdateLoanT
 
 	tokenInfo := ctx.Value(middleware.TokenInfoContextKey).(token.Claims)
 
-	if err := tx.Updates(&entity.LoanType{
-		ID: req.ID, Name: req.Name, RatioPercentage: req.RatioPercentage,
+	updateData := entity.LoanType{
+		ID:              req.ID,
+		Name:            req.Name,
+		RatioPercentage: req.RatioPercentage,
 		TimeDefault: entity.TimeDefault{
 			UpdatedBy: &tokenInfo.UserID,
 		},
-	}).Error; err != nil {
+	}
+
+	if req.Status != nil {
+		updateData.Status = *req.Status
+	}
+
+	if err := tx.Updates(&updateData).Error; err != nil {
 		tx.Rollback()
 		return err
 	}
 
 	return tx.Commit().Error
 }
-func (r *loanRepository) ListLoanType(ctx context.Context) ([]entity.LoanType, error) {
+func (r *loanRepository) ListLoanType(ctx context.Context, req dto.GetLoanTypeListRequest) ([]entity.LoanType, error) {
 	var result []entity.LoanType
-	if err := r.db.Model(entity.LoanType{}).Where("deleted_at is null").Find(&result).Error; err != nil {
+	q := r.db.Model(entity.LoanType{}).Where("deleted_at is null")
+
+	if req.Status != nil {
+		q = q.Where("status = ?", *req.Status)
+	}
+
+	if err := q.Find(&result).Error; err != nil {
 		return result, err
 	}
 	return result, nil

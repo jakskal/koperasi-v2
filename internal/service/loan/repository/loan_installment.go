@@ -34,7 +34,7 @@ func (r *loanRepository) ListLoanInstallment(ctx context.Context, req dto.GetLoa
 		loanInstallments []entity.LoanInstallment
 		count            int64
 	)
-	q := r.db.Model(&entity.LoanInstallment{}).Preload("LoanInstallmentChanges").Where("loan_installments.deleted_at is NULL")
+	q := r.db.Model(&entity.LoanInstallment{}).Preload("LoanInstallmentChanges").Preload("Loan").Preload("Loan.User").Preload("Loan.LoanType").Where("loan_installments.deleted_at is NULL")
 
 	if req.LoanID != nil {
 		q = q.Where("loan_id = ?", req.LoanID)
@@ -58,7 +58,7 @@ func (r *loanRepository) ListLoanInstallment(ctx context.Context, req dto.GetLoa
 }
 func (r *loanRepository) GetLoanInstallment(ctx context.Context, ID int) (entity.LoanInstallment, error) {
 	var result entity.LoanInstallment
-	if err := r.db.Where(&entity.LoanInstallment{ID: ID}).Where("deleted_at is NULL").First(&result).Error; err != nil {
+	if err := r.db.Preload("LoanInstallmentChanges").Preload("Loan").Preload("Loan.User").Preload("Loan.LoanType").Where(&entity.LoanInstallment{ID: ID}).Where("deleted_at is NULL").First(&result).Error; err != nil {
 		return result, err
 	}
 	return result, nil
@@ -79,18 +79,22 @@ func (r *loanRepository) UpdateLoanInstallment(ctx context.Context, req dto.Upda
 		return err
 	}
 	tokenInfo := ctx.Value(middleware.TokenInfoContextKey).(token.Claims)
+
+	// Create change record with OLD values (before the update)
 	installmentChanges := entity.LoanInstallmentChange{
 		LoanInstallmentID: currentInstallment.ID,
 		TransactionTypeID: currentInstallment.TransactionTypeID,
+		Status:            currentInstallment.Status,
 		PaymentDate:       currentInstallment.PaymentDate,
 		PrincipalAmount:   currentInstallment.PrincipalAmount,
 		InterestAmount:    currentInstallment.InterestAmount,
 		Notes:             currentInstallment.Notes,
 		ChangesNotes:      req.ChangeNotes,
+		CreatedAt:         time.Now(),
 		CreatedBy:         tokenInfo.UserID,
 	}
 
-	if err := tx.Omit("LoanChanges").Updates(entity.LoanInstallment{
+	updateData := entity.LoanInstallment{
 		ID:                req.ID,
 		TransactionTypeID: req.TransactionTypeID,
 		PaymentDate:       req.PaymentDate,
@@ -98,10 +102,17 @@ func (r *loanRepository) UpdateLoanInstallment(ctx context.Context, req dto.Upda
 		InterestAmount:    req.InterestAmount,
 		Notes:             req.Notes,
 		TimeDefault:       entity.TimeDefault{UpdatedBy: &tokenInfo.UserID},
-	}).Error; err != nil {
+	}
+	
+	if req.Status != nil {
+		updateData.Status = *req.Status
+	}
+
+	if err := tx.Omit("LoanChanges").Updates(updateData).Error; err != nil {
 		tx.Rollback()
 		return err
 	}
+
 	if err := tx.Create(&installmentChanges).Error; err != nil {
 		tx.Rollback()
 		return err
@@ -110,6 +121,60 @@ func (r *loanRepository) UpdateLoanInstallment(ctx context.Context, req dto.Upda
 
 	return nil
 }
+
+func (r *loanRepository) UpdateLoanInstallmentStatus(ctx context.Context, req dto.UpdateLoanInstallmentStatusRequest) error {
+	var currentInstallment entity.LoanInstallment
+
+	tx := r.db.Begin()
+
+	defer func() {
+		if r := recover(); r != nil {
+			tx.Rollback()
+		}
+	}()
+
+	err := r.db.Model(entity.LoanInstallment{}).Where("id = ? and deleted_at is null", req.ID).First(&currentInstallment).Error
+	if err != nil {
+		return err
+	}
+	tokenInfo := ctx.Value(middleware.TokenInfoContextKey).(token.Claims)
+
+	// Create change record with OLD values (before status change)
+	changeNotes := req.ChangeNotes
+	if changeNotes == "" {
+		changeNotes = "Status changed from " + string(currentInstallment.Status) + " to " + string(req.Status)
+	}
+
+	installmentChanges := entity.LoanInstallmentChange{
+		LoanInstallmentID: currentInstallment.ID,
+		TransactionTypeID: currentInstallment.TransactionTypeID,
+		Status:            currentInstallment.Status,
+		PaymentDate:       currentInstallment.PaymentDate,
+		PrincipalAmount:   currentInstallment.PrincipalAmount,
+		InterestAmount:    currentInstallment.InterestAmount,
+		Notes:             currentInstallment.Notes,
+		ChangesNotes:      changeNotes,
+		CreatedAt:         time.Now(),
+		CreatedBy:         tokenInfo.UserID,
+	}
+
+	if err := tx.Create(&installmentChanges).Error; err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	if err := tx.Model(entity.LoanInstallment{ID: req.ID}).Updates(entity.LoanInstallment{
+		Status:      req.Status,
+		TimeDefault: entity.TimeDefault{UpdatedBy: &tokenInfo.UserID},
+	}).Error; err != nil {
+		tx.Rollback()
+		return err
+	}
+
+	tx.Commit()
+	return nil
+}
+
 func (r *loanRepository) DeleteLoanInstallment(ctx context.Context, ID int) error {
 	tx := r.db.Begin()
 

@@ -32,6 +32,10 @@ func RegisterLoanRoute(router *gin.RouterGroup, dbConn *gorm.DB) {
 		routerAdmin.GET("/loan-installment", ctrl.ListLoanInstallment)
 		routerAdmin.GET("/loan-installment/:id", ctrl.GetLoanInstallment)
 		routerAdmin.PUT("/loan-installment/:id", ctrl.UpdateLoanInstallment)
+		routerAdmin.PATCH("/loan-installment/:id/status", ctrl.UpdateLoanInstallmentStatus)
 		routerAdmin.DELETE("/loan-installment/:id", ctrl.DeleteLoanInstallment)
+		routerAdmin.GET("/loan-transaction-type", ctrl.ListLoanTransactionType)
+		routerAdmin.GET("/loan-installment-status", ctrl.ListLoanInstallmentStatus)
+		routerAdmin.GET("/type-status", ctrl.ListTypeStatus)
 	}
 }

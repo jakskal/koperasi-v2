@@ -19,11 +19,12 @@ type LoanService interface {
 	Delete(ctx context.Context, ID int) error
 	CreateLoanType(ctx context.Context, req dto.CreateLoanTypeRequest) error
 	UpdateLoanType(context.Context, dto.UpdateLoanTypeRequest) error
-	ListLoanType(context.Context) ([]dto.GetLoanTypeResponse, error)
+	ListLoanType(context.Context, dto.GetLoanTypeListRequest) ([]dto.GetLoanTypeResponse, error)
 	CreateLoanInstallment(context.Context, dto.CreateLoanInstallmentRequest) error
 	GetLoanInstallment(ctx context.Context, ID int) (entity.LoanInstallment, error)
 	ListLoanInstallment(context.Context, dto.GetLoanInstallmentListRequest) (dto.GetLoanInstallmentListResponse, error)
 	UpdateLoanInstallment(context.Context, dto.UpdateLoanInstallmentRequest) error
+	UpdateLoanInstallmentStatus(context.Context, dto.UpdateLoanInstallmentStatusRequest) error
 	DeleteInstallment(context.Context, int) error
 }
 
@@ -55,19 +56,19 @@ func (s *loanService) Create(ctx context.Context, req dto.CreateLoanRequest) err
 
 func (s *loanService) List(ctx context.Context, req dto.GetLoanListRequest) (dto.GetLoanListResponse, error) {
 	var result dto.GetLoanListResponse
-	var loans []dto.GetLoanResponse
+	// var loans []dto.GetLoanResponse
 	res, err := s.loanRepo.List(ctx, req)
 	if err != nil {
 		return result, dto.ErrorWrap("failed get Loan list", err)
 	}
 
-	for _, v := range res.Loans {
-		tmp := dto.GetLoanResponse{}
-		tmp.FromEntity(v)
-		loans = append(loans, tmp)
-	}
+	// for _, v := range res.Loans {
+	// 	tmp := dto.GetLoanResponse{}
+	// 	tmp.FromEntity(v)
+	// 	loans = append(loans, tmp)
+	// }
 
-	result.Loans = loans
+	result.Loans = res.Loans
 	result.Pagination = res.Pagination
 	return result, nil
 }
@@ -94,9 +95,15 @@ func (s *loanService) Delete(ctx context.Context, ID int) error {
 	return nil
 }
 func (s *loanService) CreateLoanType(ctx context.Context, req dto.CreateLoanTypeRequest) error {
+	status := entity.TYPE_STATUS_ACTIVE
+	if req.Status != nil {
+		status = *req.Status
+	}
+
 	loanType := entity.LoanType{
 		Name:            req.Name,
 		RatioPercentage: req.RatioPercentage,
+		Status:          status,
 	}
 	tokenInfo := ctx.Value(middleware.TokenInfoContextKey).(token.Claims)
 	loanType.CreatedBy = &tokenInfo.UserID
@@ -114,9 +121,9 @@ func (s *loanService) UpdateLoanType(ctx context.Context, req dto.UpdateLoanType
 	}
 	return nil
 }
-func (s *loanService) ListLoanType(ctx context.Context) ([]dto.GetLoanTypeResponse, error) {
+func (s *loanService) ListLoanType(ctx context.Context, req dto.GetLoanTypeListRequest) ([]dto.GetLoanTypeResponse, error) {
 	rsp := []dto.GetLoanTypeResponse{}
-	res, err := s.loanRepo.ListLoanType(ctx)
+	res, err := s.loanRepo.ListLoanType(ctx, req)
 	if err != nil {
 		return rsp, dto.ErrorWrap("failed get list loan type", err)
 	}
@@ -171,6 +178,15 @@ func (s *loanService) UpdateLoanInstallment(ctx context.Context, req dto.UpdateL
 	}
 	return nil
 }
+
+func (s *loanService) UpdateLoanInstallmentStatus(ctx context.Context, req dto.UpdateLoanInstallmentStatusRequest) error {
+	err := s.loanRepo.UpdateLoanInstallmentStatus(ctx, req)
+	if err != nil {
+		return dto.ErrorWrap("failed update loan installment status", err)
+	}
+	return nil
+}
+
 func (s *loanService) DeleteInstallment(ctx context.Context, ID int) error {
 	err := s.loanRepo.DeleteLoanInstallment(ctx, ID)
 	if err != nil {

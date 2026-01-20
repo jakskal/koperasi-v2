@@ -16,5 +16,5 @@ type SavingRepository interface {
 	Delete(ctx context.Context, ID int) error
 	CreateSavingTypes(ctx context.Context, req entity.SavingType) error
 	UpdateSavingType(ctx context.Context, req dto.UpdateSavingTypeRequest) error
-	ListSavingType(ctx context.Context) ([]entity.SavingType, error)
+	ListSavingType(ctx context.Context, req dto.GetSavingTypeListRequest) ([]entity.SavingType, error)
 }
