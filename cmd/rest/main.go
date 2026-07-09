@@ -22,7 +22,11 @@ func main() {
 	dbUser := conf.DBUser
 	dbName := conf.DBName
 	dbPassword := conf.DBPassword
-	dsn := fmt.Sprintf("host=%s user=%s database=%s port=%v password=%s sslmode=disable", dbHost, dbUser, dbName, dbPort, dbPassword)
+	dbOptions := conf.DBOptions
+	if dbOptions == "" {
+		dbOptions = "sslmode=disable"
+	}
+	dsn := fmt.Sprintf("host=%s user=%s database=%s port=%v password=%s %s", dbHost, dbUser, dbName, dbPort, dbPassword, dbOptions)
 
 	db, err := gorm.Open(postgres.Open(dsn))
 	if err != nil {
