@@ -43,7 +43,7 @@ func (r *savingRepository) Create(ctx context.Context, req entity.Saving) error 
 
 func (r *savingRepository) Get(ctx context.Context, ID int) (entity.Saving, error) {
 	var saving entity.Saving
-	if err := r.db.Where(&entity.Saving{ID: ID}).Where("deleted_at is NULL").First(&saving).Error; err != nil {
+	if err := r.db.Preload("User").Preload("User.UserAttribute").Preload("SavingType").Where(&entity.Saving{ID: ID}).Where("deleted_at is NULL").First(&saving).Error; err != nil {
 		return saving, err
 	}
 	return saving, nil
@@ -51,7 +51,7 @@ func (r *savingRepository) Get(ctx context.Context, ID int) (entity.Saving, erro
 
 func (r *savingRepository) GetUserSavingDetail(ctx context.Context, ID int, userID int) (entity.Saving, error) {
 	var saving entity.Saving
-	if err := r.db.Where(&entity.Saving{ID: ID, UserID: userID}).Where("deleted_at is NULL").First(&saving).Error; err != nil {
+	if err := r.db.Preload("User").Preload("User.UserAttribute").Preload("SavingType").Where(&entity.Saving{ID: ID, UserID: userID}).Where("deleted_at is NULL").First(&saving).Error; err != nil {
 		return saving, err
 	}
 	return saving, nil
@@ -63,7 +63,7 @@ func (r *savingRepository) List(ctx context.Context, req dto.GetSavingListReques
 		savings []entity.Saving
 		count   int64
 	)
-	q := r.db.Debug().Model(&entity.Saving{}).Joins("User").Preload("SavingChanges").Preload("User").Preload("SavingType").Where("savings.deleted_at is NULL")
+	q := r.db.Debug().Model(&entity.Saving{}).Joins("User").Preload("SavingChanges").Preload("User").Preload("User.UserAttribute").Preload("SavingType").Where("savings.deleted_at is NULL")
 
 	if req.TypeID != nil {
 		q = q.Where("saving_type_id = ?", req.TypeID)
@@ -100,6 +100,57 @@ func (r *savingRepository) List(ctx context.Context, req dto.GetSavingListReques
 	}
 
 	return result, nil
+}
+
+func (r *savingRepository) GetUserSavingSummary(ctx context.Context, userID int) (dto.SavingSummaryResponse, error) {
+	var rows []dto.SavingSummaryByTypeResponse
+	result := dto.SavingSummaryResponse{
+		UserID: userID,
+		ByType: []dto.SavingSummaryByTypeResponse{},
+	}
+
+	err := r.db.Table("savings").
+		Select(`
+			savings.saving_type_id,
+			saving_types.name AS saving_type_name,
+			COALESCE(SUM(CASE WHEN savings.transaction_type_id = ? THEN savings.amount ELSE 0 END), 0) AS total_deposit,
+			COALESCE(SUM(CASE WHEN savings.transaction_type_id = ? THEN savings.amount ELSE 0 END), 0) AS total_withdrawal
+		`, entity.SAVING_TRX_TYPE_DEPOSIT, entity.SAVING_TRX_TYPE_WITHDRAWAL).
+		Joins("JOIN saving_types ON saving_types.id = savings.saving_type_id").
+		Where("savings.user_id = ? AND savings.deleted_at IS NULL", userID).
+		Group("savings.saving_type_id, saving_types.name").
+		Order("saving_types.name ASC").
+		Scan(&rows).Error
+	if err != nil {
+		return result, err
+	}
+
+	for i := range rows {
+		rows[i].Balance = rows[i].TotalDeposit - rows[i].TotalWithdrawal
+		result.TotalDeposit += rows[i].TotalDeposit
+		result.TotalWithdrawal += rows[i].TotalWithdrawal
+	}
+	result.Balance = result.TotalDeposit - result.TotalWithdrawal
+	result.ByType = rows
+
+	return result, nil
+}
+
+func (r *savingRepository) GetUserSavingTypeBalance(ctx context.Context, userID int, savingTypeID int) (int64, error) {
+	var balance int64
+
+	err := r.db.Table("savings").
+		Select(`
+			COALESCE(SUM(CASE WHEN transaction_type_id = ? THEN amount ELSE 0 END), 0) -
+			COALESCE(SUM(CASE WHEN transaction_type_id = ? THEN amount ELSE 0 END), 0)
+		`, entity.SAVING_TRX_TYPE_DEPOSIT, entity.SAVING_TRX_TYPE_WITHDRAWAL).
+		Where("user_id = ? AND saving_type_id = ? AND deleted_at IS NULL", userID, savingTypeID).
+		Scan(&balance).Error
+	if err != nil {
+		return 0, err
+	}
+
+	return balance, nil
 }
 
 func (r *savingRepository) Update(ctx context.Context, req dto.UpdateSavingRequest) error {

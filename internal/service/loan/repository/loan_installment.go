@@ -200,3 +200,25 @@ func (r *loanRepository) DeleteLoanInstallment(ctx context.Context, ID int) erro
 	tx.Commit()
 	return nil
 }
+
+func (r *loanRepository) GetLoanSummary(ctx context.Context, loanID int) (dto.LoanSummary, error) {
+	var (
+		totalPrincipal int64
+		totalInterest  int64
+	)
+	
+	// Get paid installments summary
+	err := r.db.Model(&entity.LoanInstallment{}).
+		Where("loan_id = ? AND status = ? AND deleted_at IS NULL", loanID, entity.INSTALLMENT_STATUS_PAID).
+		Select("COALESCE(SUM(CAST(principal_amount AS BIGINT)), 0), COALESCE(SUM(CAST(interest_amount AS BIGINT)), 0)").
+		Row().
+		Scan(&totalPrincipal, &totalInterest)
+	if err != nil {
+		return dto.LoanSummary{}, err
+	}
+	
+	return dto.LoanSummary{
+		TotalPrincipalPaid: totalPrincipal,
+		TotalInterestPaid:  totalInterest,
+	}, nil
+}

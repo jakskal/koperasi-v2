@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jakskal/koperasi-v2/internal/entity"
 	userRepo "github.com/jakskal/koperasi-v2/internal/service/user/repository"
@@ -38,9 +39,14 @@ func NewUserService(db *gorm.DB) UserService {
 
 func (s *userService) CreateUser(ctx context.Context, req dto.CreateUserRequest) (entity.User, error) {
 	var user entity.User
+	req.Attribute.MemberID = strings.TrimSpace(req.Attribute.MemberID)
+	if req.RoleID == entity.ROLE_MEMBER && strings.TrimSpace(req.Attribute.MemberID) == "" {
+		return user, errors.New("member id is required for member user")
+	}
+
 	hashedPassword, err := hash.Password(req.Password)
 	if err != nil {
-		return user, nil
+		return user, errors.New(fmt.Sprintf("failed hash password, err: %s", err.Error()))
 	}
 
 	req.Password = hashedPassword
@@ -110,9 +116,17 @@ func (s *userService) GetUsers(ctx context.Context, req dto.GetUsersRequest) (dt
 
 func (s *userService) UpdateUser(ctx context.Context, req dto.UpdateUserRequest) (entity.User, error) {
 	var user entity.User
+	currentUser, err := s.userRepo.GetById(ctx, req.ID)
+	if err != nil {
+		return user, dto.ErrorWrap("failed get current user", err)
+	}
+	req.Attribute.MemberID = strings.TrimSpace(req.Attribute.MemberID)
+	if currentUser.RoleID == entity.ROLE_MEMBER && req.Attribute.MemberID == "" {
+		return user, errors.New("member id is required for member user")
+	}
 
 	user = req.ToUserEntity()
-	err := s.userRepo.SaveUser(ctx, &user)
+	err = s.userRepo.SaveUser(ctx, &user)
 	if err != nil {
 		return user, errors.New(fmt.Sprintf("failed update user, err: %s", err.Error()))
 	}

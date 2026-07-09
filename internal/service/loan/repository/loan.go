@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jakskal/koperasi-v2/internal/entity"
@@ -41,7 +42,7 @@ func (r *loanRepository) Create(ctx context.Context, req entity.Loan) error {
 }
 func (r *loanRepository) Get(ctx context.Context, ID int) (entity.Loan, error) {
 	var result entity.Loan
-	if err := r.db.Preload("User").Preload("LoanType").Where(&entity.Loan{ID: ID}).Where("deleted_at is NULL").First(&result).Error; err != nil {
+	if err := r.db.Preload("User").Preload("User.UserAttribute").Preload("LoanType").Where(&entity.Loan{ID: ID}).Where("deleted_at is NULL").First(&result).Error; err != nil {
 		return result, err
 	}
 	return result, nil
@@ -59,7 +60,7 @@ func (r *loanRepository) List(ctx context.Context, req dto.GetLoanListRequest) (
 		loans  []entity.Loan
 		count  int64
 	)
-	q := r.db.Model(&entity.Loan{}).Joins("User").Preload("User").Preload("LoanType").Preload("LoanChanges").Where("loans.deleted_at is NULL")
+	q := r.db.Model(&entity.Loan{}).Joins("User").Joins("LEFT JOIN user_attributes ON \"User\".attribute_id = user_attributes.id").Preload("User").Preload("User.UserAttribute").Preload("LoanType").Preload("LoanChanges").Where("loans.deleted_at is NULL")
 
 	if req.TypeID != nil {
 		q = q.Where("loan_type_id = ?", req.TypeID)
@@ -73,8 +74,15 @@ func (r *loanRepository) List(ctx context.Context, req dto.GetLoanListRequest) (
 		q = q.Where("user_id = ?", req.UserID)
 	}
 
+	if req.Keyword != "" {
+		q = q.Where("\"User\".name ilike ? OR loans.name ilike ? OR user_attributes.member_id ilike ?",
+			fmt.Sprint("%"+req.Keyword+"%"),
+			fmt.Sprint("%"+req.Keyword+"%"),
+			fmt.Sprint("%"+req.Keyword+"%"))
+	}
+
 	q.Count(&count)
-	q = q.Scopes(paginator.PaginateGin(req.Page, req.PageSize))
+	q = q.Scopes(paginator.PaginateGin(req.Page, req.PageSize)).Order("loans.updated_at DESC, loans.id DESC")
 	resultQuery := q.Find(&loans)
 	if err := resultQuery.Error; err != nil {
 		return result, err

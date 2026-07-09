@@ -76,12 +76,13 @@ type CreateUserResponse struct {
 }
 
 type GetUsersRequest struct {
-	RoleID   *entity.Role `form:"role_id"`
-	Page     int          `form:"page"`
-	PageSize int          `form:"page_size"`
-	OrderBy  string       `form:"order_by"`
-	Order    string       `form:"order"`
-	Keyword  string       `form:"keyword"`
+	RoleID        *entity.Role `form:"role_id"`
+	ExcludeRoleID *entity.Role `form:"exclude_role_id"`
+	Page          int          `form:"page"`
+	PageSize      int          `form:"page_size"`
+	OrderBy       string       `form:"order_by"`
+	Order         string       `form:"order"`
+	Keyword       string       `form:"keyword"`
 }
 
 type GetUserResponse struct {

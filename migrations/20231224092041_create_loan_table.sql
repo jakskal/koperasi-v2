@@ -59,11 +59,11 @@ CREATE TABLE IF NOT EXISTS loan_changes(
     CONSTRAINT users
         FOREIGN KEY(created_by) 
             REFERENCES users(id)
-)
+    );
 -- +goose StatementEnd
 
 -- +goose StatementBegin
-CREATE TABLE IF NOT EXISTS loan_installments(
+    CREATE TABLE IF NOT EXISTS loan_installments(
     id serial PRIMARY KEY,
     loan_id BIGINT NOT NULL,
     transaction_type_id INT NOT NULL,
@@ -80,11 +80,11 @@ CREATE TABLE IF NOT EXISTS loan_installments(
     CONSTRAINT loans
         FOREIGN KEY(loan_id) 
             REFERENCES loans(id)
-)
+    );
 -- +goose StatementEnd
 
 -- +goose StatementBegin
-CREATE TABLE IF NOT EXISTS loan_installment_changes(
+    CREATE TABLE IF NOT EXISTS loan_installment_changes(
     id serial PRIMARY KEY,
     loan_installment_id BIGINT NOT NULL,
     transaction_type_id INT NOT NULL,
@@ -101,7 +101,7 @@ CREATE TABLE IF NOT EXISTS loan_installment_changes(
     CONSTRAINT users
         FOREIGN KEY(created_by) 
             REFERENCES users(id)
-)
+    );
 -- +goose StatementEnd
 
 

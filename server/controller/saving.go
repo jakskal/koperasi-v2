@@ -91,6 +91,28 @@ func (s SavingController) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, savingResp)
 }
 
+func (s SavingController) GetUserSavingSummary(c *gin.Context) {
+	userIDParam := c.Param("user_id")
+	userID, err := strconv.Atoi(userIDParam)
+	if err != nil {
+		dto.ErrorResponse(c, http.StatusUnprocessableEntity, "failded convert user id to int", err.Error())
+		return
+	}
+
+	ctx := c.Request.Context()
+
+	response, err := s.savingService.GetUserSavingSummary(ctx, userID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{
+			"message": "failed to get user saving summary",
+			"error":   err.Error(),
+		})
+		return
+	}
+
+	dto.SuccessResponse(c, http.StatusOK, response, nil)
+}
+
 func (s SavingController) Update(c *gin.Context) {
 	savingIDParam := c.Param("id")
 	savingID, err := strconv.Atoi(savingIDParam)

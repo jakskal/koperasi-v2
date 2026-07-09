@@ -24,4 +24,5 @@ type LoanRepository interface {
 	UpdateLoanInstallment(context.Context, dto.UpdateLoanInstallmentRequest) error
 	UpdateLoanInstallmentStatus(context.Context, dto.UpdateLoanInstallmentStatusRequest) error
 	DeleteLoanInstallment(ctx context.Context, ID int) error
+	GetLoanSummary(ctx context.Context, loanID int) (dto.LoanSummary, error)
 }

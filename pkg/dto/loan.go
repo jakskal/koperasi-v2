@@ -7,6 +7,11 @@ import (
 	"github.com/shopspring/decimal"
 )
 
+type LoanSummary struct {
+	TotalPrincipalPaid int64
+	TotalInterestPaid  int64
+}
+
 type CreateLoanRequest struct {
 	UserID               int             `json:"user_id" binding:"required"`
 	Name                 string          `json:"name" binding:"required"`
@@ -55,6 +60,7 @@ type GetLoanListRequest struct {
 	TypeID       *int                `form:"type_id"`
 	TypeStatus   *entity.TypeStatus  `form:"type_status" binding:"omitempty,oneof=ACTIVE INACTIVE"`
 	UserID       *int                `form:"user_id"`
+	Keyword      string              `form:"keyword"`
 	Page         int                 `form:"page"`
 	PageSize     int                 `form:"page_size"`
 	OrderBy      string              `form:"order_by"`
@@ -72,17 +78,24 @@ type GetLoanListResponse struct {
 }
 
 type GetLoanResponse struct {
-	ID                   int     `json:"id"`
-	UserID               int     `json:"user_id"`
-	LoanTypeID           int     `json:"loan_type_id"`
-	Name                 string  `json:"name"`
-	RatioPercentage      float64 `json:"ratio_percentage"`
-	Amount               int64   `json:"amount"`
-	TotalRatioAmount     int64   `json:"total_ratio_amount"`
-	InstallmentQtyTarget int     `json:"installment_qty_target"`
-	Notes                string  `json:"notes"`
+	ID                   int             `json:"id"`
+	UserID               int             `json:"user_id"`
+	LoanTypeID           int             `json:"loan_type_id"`
+	Name                 string          `json:"name"`
+	RatioPercentage      float64         `json:"ratio_percentage"`
+	Amount               int64           `json:"amount"`
+	TotalRatioAmount     int64           `json:"total_ratio_amount"`
+	InstallmentQtyTarget int             `json:"installment_qty_target"`
+	TransactionDate      time.Time       `json:"transaction_date"`
+	Notes                string          `json:"notes"`
+	TotalPrincipalPaid   int64           `json:"total_principal_paid"`
+	TotalInterestPaid    int64           `json:"total_interest_paid"`
+	RemainingPrincipal   int64           `json:"remaining_principal"`
+	RemainingInterest    int64           `json:"remaining_interest"`
 	entity.TimeDefault   `gorm:"embedded"`
-	LoanChanges          []entity.LoanChange `gorm:"foreignKey:LoanID;references:ID"`
+	LoanChanges          []entity.LoanChange `gorm:"foreignKey:LoanID;references:ID" json:"loan_changes"`
+	User                 entity.User     `json:"user"`
+	LoanType             entity.LoanType `json:"loan_type"`
 }
 
 func (l *GetLoanResponse) FromEntity(in entity.Loan) {
@@ -94,7 +107,10 @@ func (l *GetLoanResponse) FromEntity(in entity.Loan) {
 	l.RatioPercentage = in.RatioPercentage.InexactFloat64()
 	l.TotalRatioAmount = in.TotalRatioAmount.IntPart()
 	l.InstallmentQtyTarget = in.InstallmentQtyTarget
+	l.TransactionDate = in.TransactionDate
 	l.Notes = in.Notes
 	l.TimeDefault = in.TimeDefault
 	l.LoanChanges = in.LoanChanges
+	l.User = in.User
+	l.LoanType = in.LoanType
 }

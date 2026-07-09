@@ -14,14 +14,14 @@ import (
 type LoanService interface {
 	Create(context.Context, dto.CreateLoanRequest) error
 	List(context.Context, dto.GetLoanListRequest) (dto.GetLoanListResponse, error)
-	Get(ctx context.Context, ID int) (entity.Loan, error)
+	Get(context.Context, int) (dto.GetLoanResponse, error)
 	Update(context.Context, dto.UpdateLoanRequest) error
-	Delete(ctx context.Context, ID int) error
-	CreateLoanType(ctx context.Context, req dto.CreateLoanTypeRequest) error
+	Delete(context.Context, int) error
+	CreateLoanType(context.Context, dto.CreateLoanTypeRequest) error
 	UpdateLoanType(context.Context, dto.UpdateLoanTypeRequest) error
 	ListLoanType(context.Context, dto.GetLoanTypeListRequest) ([]dto.GetLoanTypeResponse, error)
 	CreateLoanInstallment(context.Context, dto.CreateLoanInstallmentRequest) error
-	GetLoanInstallment(ctx context.Context, ID int) (entity.LoanInstallment, error)
+	GetLoanInstallment(context.Context, int) (entity.LoanInstallment, error)
 	ListLoanInstallment(context.Context, dto.GetLoanInstallmentListRequest) (dto.GetLoanInstallmentListResponse, error)
 	UpdateLoanInstallment(context.Context, dto.UpdateLoanInstallmentRequest) error
 	UpdateLoanInstallmentStatus(context.Context, dto.UpdateLoanInstallmentStatusRequest) error
@@ -73,12 +73,28 @@ func (s *loanService) List(ctx context.Context, req dto.GetLoanListRequest) (dto
 	return result, nil
 }
 
-func (s *loanService) Get(ctx context.Context, ID int) (entity.Loan, error) {
-	res, err := s.loanRepo.Get(ctx, ID)
+func (s *loanService) Get(ctx context.Context, ID int) (dto.GetLoanResponse, error) {
+	loanEntity, err := s.loanRepo.Get(ctx, ID)
 	if err != nil {
-		return res, dto.ErrorWrap("failed get Loan", err)
+		return dto.GetLoanResponse{}, dto.ErrorWrap("failed get Loan", err)
 	}
-	return res, nil
+
+	summary, err := s.loanRepo.GetLoanSummary(ctx, ID)
+	if err != nil {
+		return dto.GetLoanResponse{}, dto.ErrorWrap("failed get Loan summary", err)
+	}
+
+	resp := dto.GetLoanResponse{}
+	resp.FromEntity(loanEntity)
+
+	// Calculate remaining amounts
+	totalExpectedInterest := loanEntity.TotalRatioAmount.IntPart()
+	resp.TotalPrincipalPaid = summary.TotalPrincipalPaid
+	resp.TotalInterestPaid = summary.TotalInterestPaid
+	resp.RemainingPrincipal = loanEntity.Amount.IntPart() - summary.TotalPrincipalPaid
+	resp.RemainingInterest = totalExpectedInterest - summary.TotalInterestPaid
+
+	return resp, nil
 }
 func (s *loanService) Update(ctx context.Context, req dto.UpdateLoanRequest) error {
 	err := s.loanRepo.Update(ctx, req)

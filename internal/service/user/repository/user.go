@@ -67,7 +67,7 @@ func (r *userRepository) GetByEmail(ctx context.Context, email string) (entity.U
 func (r *userRepository) GetById(ctx context.Context, id int) (entity.User, error) {
 
 	var user entity.User
-	if err := r.db.Where(&entity.User{ID: id}).Where("deleted_at is NULL").First(&user).Error; err != nil {
+	if err := r.db.Preload("UserAttribute").Where(&entity.User{ID: id}).Where("deleted_at is NULL").First(&user).Error; err != nil {
 		return user, err
 	}
 	return user, nil
@@ -79,13 +79,16 @@ func (r *userRepository) GetUsers(ctx context.Context, req dto.GetUsersRequest) 
 		users  []entity.User
 		count  int64
 	)
-	q := r.db.Model(&entity.User{}).Joins("JOIN user_attributes on users.attribute_id = user_attributes.id").Preload("UserAttribute").Where("users.deleted_at is NULL")
+	q := r.db.Model(&entity.User{}).Joins("LEFT JOIN user_attributes on users.attribute_id = user_attributes.id").Preload("UserAttribute").Where("users.deleted_at is NULL")
 
 	if req.RoleID != nil {
 		q = q.Where("role_id = ?", req.RoleID)
 	}
+	if req.ExcludeRoleID != nil {
+		q = q.Where("role_id != ?", req.ExcludeRoleID)
+	}
 	if req.Keyword != "" {
-		q.Where("users.name ILIKE ? OR user_attributes.member_id ILIKE ? ", "%"+req.Keyword+"%", "%"+req.Keyword+"%")
+		q = q.Where("users.name ILIKE ? OR users.email ILIKE ? OR user_attributes.member_id ILIKE ? ", "%"+req.Keyword+"%", "%"+req.Keyword+"%", "%"+req.Keyword+"%")
 	}
 
 	q = q.Scopes(paginator.PaginateGin(req.Page, req.PageSize))

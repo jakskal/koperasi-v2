@@ -36,14 +36,14 @@ type UpdateSavingRequest struct {
 }
 
 type GetSavingListRequest struct {
-	TypeID       *int                `form:"type_id"`
-	TypeStatus   *entity.TypeStatus  `form:"type_status" binding:"omitempty,oneof=ACTIVE INACTIVE"`
-	UserID       *int                `form:"user_id"`
-	Page         int                 `form:"page"`
-	PageSize     int                 `form:"page_size"`
-	OrderBy      string              `form:"order_by"`
-	Order        string              `form:"order"`
-	Keyword      string              `form:"keyword"`
+	TypeID     *int               `form:"type_id"`
+	TypeStatus *entity.TypeStatus `form:"type_status" binding:"omitempty,oneof=ACTIVE INACTIVE"`
+	UserID     *int               `form:"user_id"`
+	Page       int                `form:"page"`
+	PageSize   int                `form:"page_size"`
+	OrderBy    string             `form:"order_by"`
+	Order      string             `form:"order"`
+	Keyword    string             `form:"keyword"`
 }
 
 type GetSavingListResponse struct {
@@ -51,19 +51,35 @@ type GetSavingListResponse struct {
 	Pagination BasePaginationResult `json:"pagination"`
 }
 
+type SavingSummaryByTypeResponse struct {
+	SavingTypeID    int    `json:"saving_type_id"`
+	SavingTypeName  string `json:"saving_type_name"`
+	TotalDeposit    int64  `json:"total_deposit"`
+	TotalWithdrawal int64  `json:"total_withdrawal"`
+	Balance         int64  `json:"balance"`
+}
+
+type SavingSummaryResponse struct {
+	UserID          int                           `json:"user_id"`
+	TotalDeposit    int64                         `json:"total_deposit"`
+	TotalWithdrawal int64                         `json:"total_withdrawal"`
+	Balance         int64                         `json:"balance"`
+	ByType          []SavingSummaryByTypeResponse `json:"by_type"`
+}
+
 type GetSavingResponse struct {
-	ID                    int                           `json:"id"`
-	UserID                int                           `json:"user_id"`
-	SavingTypeID          int                           `json:"saving_type_id"`
-	TransactionTypeID     entity.SavingTransactionType  `json:"transaction_type_id"`
-	TransactionTypeName   string                        `json:"transaction_type_name"`
-	TransactionDate       time.Time                     `json:"transaction_date"`
-	Amount                int                           `json:"amount"`
-	Notes                 string                        `json:"notes"`
-	entity.TimeDefault    `gorm:"embedded"`
-	SavingChanges         []entity.SavingChange         `json:"saving_changes,omitempty"`
-	User                  *entity.User                  `json:"user,omitempty"`
-	SavingType            *entity.SavingType            `json:"saving_type,omitempty"`
+	ID                  int                          `json:"id"`
+	UserID              int                          `json:"user_id"`
+	SavingTypeID        int                          `json:"saving_type_id"`
+	TransactionTypeID   entity.SavingTransactionType `json:"transaction_type_id"`
+	TransactionTypeName string                       `json:"transaction_type_name"`
+	TransactionDate     time.Time                    `json:"transaction_date"`
+	Amount              int                          `json:"amount"`
+	Notes               string                       `json:"notes"`
+	entity.TimeDefault  `gorm:"embedded"`
+	SavingChanges       []entity.SavingChange `json:"saving_changes,omitempty"`
+	User                *entity.User          `json:"user,omitempty"`
+	SavingType          *entity.SavingType    `json:"saving_type,omitempty"`
 }
 
 func (s *GetSavingResponse) FromEntity(in entity.Saving) {

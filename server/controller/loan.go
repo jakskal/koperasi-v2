@@ -86,7 +86,7 @@ func (s Loanontroller) Get(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, response)
+	dto.SuccessResponse(c, http.StatusOK, response, nil)
 }
 
 func (s Loanontroller) Update(c *gin.Context) {
