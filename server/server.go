@@ -32,7 +32,10 @@ func StartServer(cfg *config.Config, DB *gorm.DB) error {
 }
 
 func registerRoutes(r *gin.Engine, cfg *config.Config, DB *gorm.DB) error {
-	// Ping test
+	// Health checks
+	r.GET("/healthz", func(c *gin.Context) {
+		c.String(http.StatusOK, "ok")
+	})
 	r.GET("/nnd-aruok", func(c *gin.Context) {
 		c.String(http.StatusOK, "ok")
 	})
